@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	client := pokeapi.NewClient(5 * time.Second)
+	client := pokeapi.NewClient(30 * time.Second)
 	c := &config{
 		pokeapiClient: client,
 		next:          nil,

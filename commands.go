@@ -16,7 +16,7 @@ type config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, []string) error
 }
 
 var CommandRegistry = map[string]cliCommand{
@@ -43,15 +43,20 @@ func init() {
 		description: "Displays the name os previous locations",
 		callback:    commandMapBack,
 	}
+	CommandRegistry["explore"] = cliCommand{
+		name:        "explore",
+		description: "Show pokemons on the location",
+		callback:    commandExplore,
+	}
 }
 
-func commandExit(c *config) error {
+func commandExit(c *config, args []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(c *config) error {
+func commandHelp(c *config, args []string) error {
 	msg := "Welcome to the Pokedex!\nUsage:\n\n"
 	for _, value := range CommandRegistry {
 		desc := fmt.Sprintf("%s: %s\n", value.name, value.description)
@@ -62,7 +67,7 @@ func commandHelp(c *config) error {
 	return nil
 }
 
-func commandMap(c *config) error {
+func commandMap(c *config, args []string) error {
 	resp, err := c.pokeapiClient.ListLocations(c.next)
 	if err != nil {
 		return err
@@ -75,7 +80,7 @@ func commandMap(c *config) error {
 	return nil
 }
 
-func commandMapBack(c *config) error {
+func commandMapBack(c *config, args []string) error {
 	if c.previous == nil {
 		fmt.Println("you're on the first page")
 		return nil
@@ -89,5 +94,22 @@ func commandMapBack(c *config) error {
 	}
 	c.previous = resp.Previous
 	c.next = resp.Next
+	return nil
+}
+
+func commandExplore(c *config, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("argument not typed")
+	}
+
+	areaName := args[0]
+	resp, err := c.pokeapiClient.GetLocationArea(areaName)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Exploring %s...\nFound Pokemon:\n", areaName)
+	for _, pokemon := range resp.PokemonEncounters {
+		fmt.Printf(" - %s\n", pokemon.Pokemon.Name)
+	}
 	return nil
 }

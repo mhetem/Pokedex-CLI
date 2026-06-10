@@ -22,6 +22,7 @@ func startRepl(c *config) {
 		scanner.Scan()
 		text := strings.ToLower(scanner.Text())
 		words := strings.Fields(text)
+		args := words[1:]
 		if len(words) == 0 {
 			continue
 		}
@@ -30,7 +31,7 @@ func startRepl(c *config) {
 			fmt.Println("Unknown command")
 			continue
 		}
-		err := command.callback(c)
+		err := command.callback(c, args)
 		if err != nil {
 			fmt.Println(err)
 		}

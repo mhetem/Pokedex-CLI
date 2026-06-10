@@ -2,6 +2,7 @@ package pokeapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -21,6 +22,48 @@ func NewClient(timeout time.Duration) Client {
 		},
 		Cache: pokecache.NewCache(5 * time.Second),
 	}
+}
+
+func (c *Client) GetLocationArea(arg string) (LocationAreaDetail, error) {
+	url := "https://pokeapi.co/api/v2/location-area/" + arg
+
+	value, ok := c.Cache.Get(url)
+	if ok {
+		area := LocationAreaDetail{}
+		err := json.Unmarshal(value, &area)
+		if err != nil {
+			return LocationAreaDetail{}, err
+		}
+		return area, nil
+	}
+
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return LocationAreaDetail{}, err
+	}
+	res, err := c.httpClient.Do(req)
+	if err != nil {
+		return LocationAreaDetail{}, err
+	}
+
+	defer res.Body.Close()
+
+	if res.StatusCode > 299 {
+		return LocationAreaDetail{}, fmt.Errorf("bad status code: %d", res.StatusCode)
+	}
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return LocationAreaDetail{}, err
+	}
+	c.Cache.Add(url, body)
+	area := LocationAreaDetail{}
+	err = json.Unmarshal(body, &area)
+	if err != nil {
+		return LocationAreaDetail{}, err
+	}
+	return area, nil
+
 }
 
 func (c *Client) ListLocations(pageURL *string) (LocationListResponse, error) {
