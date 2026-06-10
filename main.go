@@ -1,0 +1,18 @@
+package main
+
+import (
+	"time"
+
+	"github.com/mhetem/pokedex/internal/pokeapi"
+)
+
+func main() {
+	client := pokeapi.NewClient(5 * time.Second)
+	c := &config{
+		pokeapiClient: client,
+		next:          nil,
+		previous:      nil,
+	}
+	startRepl(c)
+
+}
