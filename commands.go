@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 
 	"github.com/mhetem/pokedex/internal/pokeapi"
@@ -11,6 +12,7 @@ type config struct {
 	pokeapiClient pokeapi.Client
 	next          *string
 	previous      *string
+	pokedex       map[string]pokeapi.Pokemon
 }
 
 type cliCommand struct {
@@ -47,6 +49,11 @@ func init() {
 		name:        "explore",
 		description: "Show pokemons on the location",
 		callback:    commandExplore,
+	}
+	CommandRegistry["catch"] = cliCommand{
+		name:        "catch",
+		description: "Try to catch a pokemon!",
+		callback:    commandCatch,
 	}
 }
 
@@ -111,5 +118,28 @@ func commandExplore(c *config, args []string) error {
 	for _, pokemon := range resp.PokemonEncounters {
 		fmt.Printf(" - %s\n", pokemon.Pokemon.Name)
 	}
+	return nil
+}
+
+func commandCatch(c *config, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("No pokemon typed")
+	}
+	pokemon := args[0]
+	fmt.Printf("Throwing a Pokeball at %s...\n", pokemon)
+	data, err := c.pokeapiClient.GetPokemonByName(pokemon)
+	if err != nil {
+		return err
+	}
+	difficulty := data.BaseExperience
+	roll := rand.Intn(difficulty + 100)
+
+	if roll > difficulty {
+		fmt.Printf("%s was caught!\n", pokemon)
+		c.pokedex[data.Name] = data
+	} else {
+		fmt.Printf("%s escaped!\n", pokemon)
+	}
+
 	return nil
 }

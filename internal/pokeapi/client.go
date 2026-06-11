@@ -106,3 +106,42 @@ func (c *Client) ListLocations(pageURL *string) (LocationListResponse, error) {
 	return list, nil
 
 }
+
+func (c *Client) GetPokemonByName(arg string) (Pokemon, error) {
+	url := "https://pokeapi.co/api/v2/pokemon/" + arg
+	value, ok := c.Cache.Get(url)
+	if ok {
+		var poke Pokemon
+		err := json.Unmarshal(value, &poke)
+		if err != nil {
+			return Pokemon{}, err
+		}
+		return poke, nil
+	}
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return Pokemon{}, err
+	}
+	res, err := c.httpClient.Do(req)
+	if err != nil {
+		return Pokemon{}, err
+	}
+
+	defer res.Body.Close()
+
+	if res.StatusCode > 299 {
+		return Pokemon{}, fmt.Errorf("bad status code: %d", res.StatusCode)
+	}
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return Pokemon{}, err
+	}
+	c.Cache.Add(url, body)
+	poke := Pokemon{}
+	err = json.Unmarshal(body, &poke)
+	if err != nil {
+		return Pokemon{}, err
+	}
+	return poke, nil
+}
