@@ -55,6 +55,16 @@ func init() {
 		description: "Try to catch a pokemon!",
 		callback:    commandCatch,
 	}
+	CommandRegistry["inspect"] = cliCommand{
+		name:        "inspect",
+		description: "Inspect any caught pokemon",
+		callback:    commandInspect,
+	}
+	CommandRegistry["pokedex"] = cliCommand{
+		name:        "pokedex",
+		description: "Check all the pokemon you have captured",
+		callback:    commandPokedex,
+	}
 }
 
 func commandExit(c *config, args []string) error {
@@ -136,9 +146,43 @@ func commandCatch(c *config, args []string) error {
 
 	if roll > difficulty {
 		fmt.Printf("%s was caught!\n", pokemon)
+		fmt.Println("You may now inspect it with the inspect command.")
 		c.pokedex[data.Name] = data
 	} else {
 		fmt.Printf("%s escaped!\n", pokemon)
+	}
+
+	return nil
+}
+
+func commandInspect(c *config, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("No pokemon typed")
+	}
+	pokemon, ok := c.pokedex[args[0]]
+	if !ok {
+		fmt.Println("you have not caught that pokemon")
+		return nil
+	}
+	fmt.Printf("Name: %s\n", pokemon.Name)
+	fmt.Printf("Height: %v\n", pokemon.Height)
+	fmt.Printf("Weight: %v\n", pokemon.Weight)
+	fmt.Println("Stats:")
+	for _, stat := range pokemon.Stats {
+		fmt.Printf("-%s: %v\n", stat.Stat.Name, stat.BaseStat)
+	}
+	fmt.Println("Types:")
+	for _, tp := range pokemon.Types {
+		fmt.Printf("-%s\n", tp.Type.Name)
+	}
+
+	return nil
+}
+
+func commandPokedex(c *config, args []string) error {
+	fmt.Println("Your Pokedex:")
+	for pokemon, _ := range c.pokedex {
+		fmt.Printf(" - %s\n", pokemon)
 	}
 
 	return nil
